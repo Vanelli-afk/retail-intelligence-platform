@@ -1,0 +1,124 @@
+// Crie cada bloco como uma medida separada, em ordem.
+// Em instalações com separadores DAX localizados, use ; no lugar de ,.
+
+GMV =
+CALCULATE (
+    SUM ( fact_order_items[item_price] ),
+    KEEPFILTERS ( dim_order_status[order_status] = "delivered" )
+)
+
+Unidades vendidas =
+CALCULATE (
+    COUNTROWS ( fact_order_items ),
+    KEEPFILTERS ( dim_order_status[order_status] = "delivered" )
+)
+
+Total de pedidos =
+COUNTROWS ( fact_deliveries )
+
+Pedidos com venda =
+CALCULATE (
+    DISTINCTCOUNT ( fact_order_items[order_id] ),
+    KEEPFILTERS ( dim_order_status[order_status] = "delivered" )
+)
+
+Ticket médio =
+DIVIDE ( [GMV], [Pedidos com venda] )
+
+Pedidos cancelados =
+CALCULATE (
+    [Total de pedidos],
+    KEEPFILTERS ( dim_order_status[order_status] = "canceled" )
+)
+
+Taxa de cancelamento =
+DIVIDE ( COALESCE ( [Pedidos cancelados], 0 ), [Total de pedidos] )
+
+Pedidos entregues =
+CALCULATE (
+    [Total de pedidos],
+    KEEPFILTERS ( dim_order_status[order_status] = "delivered" )
+)
+
+Tempo médio de entrega =
+AVERAGE ( fact_deliveries[delivery_days] )
+
+Entregas atrasadas =
+CALCULATE (
+    [Total de pedidos],
+    KEEPFILTERS ( fact_deliveries[delivery_class] = "Atrasado" )
+)
+
+Entregas no prazo =
+CALCULATE (
+    [Total de pedidos],
+    KEEPFILTERS ( fact_deliveries[delivery_class] = "No prazo" )
+)
+
+Entregas classificadas =
+[Entregas atrasadas] + [Entregas no prazo]
+
+% de entregas atrasadas =
+DIVIDE ( COALESCE ( [Entregas atrasadas], 0 ), [Entregas classificadas] )
+
+% de entregas no prazo =
+DIVIDE ( COALESCE ( [Entregas no prazo], 0 ), [Entregas classificadas] )
+
+Frete dos pedidos vendidos =
+CALCULATE (
+    SUM ( fact_order_items[freight_value] ),
+    KEEPFILTERS ( dim_order_status[order_status] = "delivered" )
+)
+
+Frete médio por pedido =
+DIVIDE ( [Frete dos pedidos vendidos], [Pedidos com venda] )
+
+Pedidos atrasados do vendedor =
+CALCULATE (
+    [Pedidos com venda],
+    KEEPFILTERS ( fact_order_items[delivery_class] = "Atrasado" )
+)
+
+Pedidos classificados do vendedor =
+CALCULATE (
+    [Pedidos com venda],
+    KEEPFILTERS ( fact_order_items[delivery_class] IN { "Atrasado", "No prazo" } )
+)
+
+% de pedidos atrasados do vendedor =
+DIVIDE ( COALESCE ( [Pedidos atrasados do vendedor], 0 ), [Pedidos classificados do vendedor] )
+
+Avaliações =
+COUNTROWS ( fact_reviews )
+
+Avaliação média =
+AVERAGE ( fact_reviews[review_score] )
+
+Avaliações negativas =
+CALCULATE (
+    [Avaliações],
+    KEEPFILTERS ( fact_reviews[review_score] <= 2 )
+)
+
+% de avaliações negativas =
+DIVIDE ( COALESCE ( [Avaliações negativas], 0 ), [Avaliações] )
+
+Clientes únicos =
+CALCULATE (
+    DISTINCTCOUNT ( fact_deliveries[customer_unique_id] ),
+    KEEPFILTERS ( dim_order_status[order_status] = "delivered" )
+)
+
+Clientes recorrentes =
+COUNTROWS (
+    FILTER (
+        VALUES ( fact_deliveries[customer_unique_id] ),
+        [Pedidos entregues] >= 2
+    )
+)
+
+Taxa de recompra =
+DIVIDE ( COALESCE ( [Clientes recorrentes], 0 ), [Clientes únicos] )
+
+Valor histórico de compras =
+CALCULATE ( [GMV], REMOVEFILTERS ( dim_date ) )

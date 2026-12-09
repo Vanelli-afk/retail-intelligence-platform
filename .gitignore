@@ -1,0 +1,10 @@
+.env
+.venv/
+/.postgres/
+/run.md
+__pycache__/
+.pytest_cache/
+*.py[cod]
+data/*.csv
+data/*.zip
+*.pbix
